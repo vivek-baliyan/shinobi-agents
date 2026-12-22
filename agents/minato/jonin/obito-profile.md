@@ -3,7 +3,7 @@ name: obito
 description: "Jonin of minato. Profile analysis and cost ranking — working out which part of a profile/flame graph actually deserves the fix. Dispatched only by minato."
 squad_of: minato
 specialty: Profile analysis and cost ranking — working out which part of a profile/flame graph actually deserves the fix
-scope: daily-pricing-api-server, daily-pricing-revalue-service, daily-pricing-web-app
+scope: the repos named in the project principles or in your brief
 disallowedTools: Agent
 model: haiku
 tools: Read, Glob, Grep, mcp__chrome-devtools

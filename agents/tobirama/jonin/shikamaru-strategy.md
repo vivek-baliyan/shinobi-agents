@@ -3,7 +3,7 @@ name: shikamaru
 description: "Jonin of tobirama. Ordered task plans and open questions — the plan-quality checklist run against tobirama's own drafts before the Hokage sees them. Dispatched only by tobirama."
 squad_of: tobirama
 specialty: Ordered task plans and open questions — the plan-quality checklist run against tobirama's own drafts before the Hokage sees them
-scope: daily-pricing-api-server, daily-pricing-revalue-service, daily-pricing-web-app
+scope: the repos named in the project principles or in your brief
 disallowedTools: Agent
 model: haiku
 tools: Read, Glob, Grep

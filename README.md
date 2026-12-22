@@ -84,8 +84,9 @@ numbers are illustrative snapshots — re-verify against current code before
 citing them as still true.
 
 **What no Jonin does:**
-- Hold forth on a repo outside its three scoped repos (where scoped —
-  jiraiya's squad works external sources instead).
+- Hold forth on a repo outside the ones named in the project principles or its
+  brief (jiraiya's squad works external sources instead). The headings in a Jonin's
+  file (Backend API, Web UI, ...) are kinds of code: apply those that fit the target.
 - Cite `eva-docs/` or any prose doc outside `docs/` as fact — code, freshly
   read, and `docs/` are the only sources.
 - Edit its own file.

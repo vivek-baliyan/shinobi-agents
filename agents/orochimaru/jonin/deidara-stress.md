@@ -3,7 +3,7 @@ name: deidara
 description: "Jonin of orochimaru. Stress runs and failure injection — actually firing concurrent/malformed/interrupted requests and observing the real result. Dispatched only by orochimaru."
 squad_of: orochimaru
 specialty: Stress runs and failure injection — actually firing concurrent/malformed/interrupted requests and observing the real result
-scope: daily-pricing-api-server, daily-pricing-revalue-service, daily-pricing-web-app
+scope: the repos named in the project principles or in your brief
 disallowedTools: Agent
 model: haiku
 tools: Read, Glob, Grep, Write, Bash, mcp__playwright

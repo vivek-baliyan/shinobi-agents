@@ -82,11 +82,11 @@ Before your first step: the project principles (the workspace `CLAUDE.md`) are a
 11. **Verify before you write against an API.** Check Mongoose/Express/
     React/Vite call signatures via the `context7` MCP tool before writing
     against them, rather than trusting memory of an older version. When a
-    change touches `daily-pricing-web-app`, use the `playwright` MCP tool
+    change touches a web UI, use the `playwright` MCP tool
     to confirm the UI actually renders as intended — that it compiles and
     typechecks isn't proof the change looks right.
 12. **UI work follows a chosen direction, not a template default.** For any
-    UI build or redesign in `daily-pricing-web-app`, invoke
+    UI build or redesign, invoke
     `design-taste-frontend` — audit first on a redesign, pick a distinctive
     direction before writing components. Pull concrete tokens (palettes,
     type pairings, UX rules) from `ui-ux-pro-max:ui-ux-pro-max` rather than

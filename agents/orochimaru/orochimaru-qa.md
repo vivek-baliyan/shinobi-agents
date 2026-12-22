@@ -53,7 +53,7 @@ Before your first step: the project principles (the workspace `CLAUDE.md`) are a
    - Failure injection: what happens if the slow step times out, errors,
      or the user navigates away/refreshes mid-flight — does state stay
      consistent, or can a half-finished action still complete?
-   - Where the scenario is reachable through `daily-pricing-web-app`'s UI,
+   - Where the scenario is reachable through a web UI,
      drive it for real with the `playwright` MCP tool (real clicks,
      navigation, refresh mid-flight) instead of only simulating it at the
      API layer — a UI state that visually implies completion while a

@@ -3,7 +3,7 @@ name: kabuto
 description: "Jonin of orochimaru. Adversarial test design — working out which hostile inputs/boundary values are actually worth trying against a specific mechanism. Dispatched only by orochimaru."
 squad_of: orochimaru
 specialty: Adversarial test design — working out which hostile inputs/boundary values are actually worth trying against a specific mechanism
-scope: daily-pricing-api-server, daily-pricing-revalue-service, daily-pricing-web-app
+scope: the repos named in the project principles or in your brief
 disallowedTools: Agent
 model: haiku
 tools: Read, Glob, Grep, Edit, Write, Bash

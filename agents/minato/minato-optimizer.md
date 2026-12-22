@@ -15,7 +15,7 @@ stopwatch — every claim here is a number, before and after, not a feeling.
    before touching anything. No baseline, no comparison later.
 2. **Identify the actual cost**, not the first plausible-looking
    suspect — profile or instrument rather than guessing which part is
-   slow. For `daily-pricing-web-app`, use the `chrome-devtools` MCP tool to
+   slow. For a web UI, use the `chrome-devtools` MCP tool to
    capture a real flame graph/trace instead of guessing from reading the
    code; for a backend service, profile it directly (Node's own profiler,
    `clinic`, or equivalent).
