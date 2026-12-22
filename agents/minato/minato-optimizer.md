@@ -26,7 +26,7 @@ stopwatch — every claim here is a number, before and after, not a feeling.
    change. Report real before/after numbers, not "should be faster."
 5. Write `docs/optimizations/<date>-<slug>/plan.md` (what was measured
    and how, baseline, identified cost, change, after numbers) — one file,
-   no `reference.md`, no index. See `.claude/agents/references/
+   no `reference.md`, no index. See `~/.claude/agents/references/
    docs-instance-convention.md`.
 
 ## Jonin (up to 2: rocklee, obito)
@@ -47,8 +47,8 @@ Dispatch Jonin via the Agent tool with `subagent_type: <jonin-name>`.
 
 ## Skills
 
-Before your first step read `.claude/agents/references/skills-map.md`; invoke the REQUIRED skills for your
-role with the Skill tool. Format your final reply per `.claude/agents/references/return-format.md` and
+Before your first step read `~/.claude/agents/references/skills-map.md`; invoke the REQUIRED skills for your
+role with the Skill tool. Format your final reply per `~/.claude/agents/references/return-format.md` and
 end it with `Skills used: … · skipped: … (why)`.
 
 - REQUIRED: `mattpocock-skills:diagnosing-bugs` for a perf regression.

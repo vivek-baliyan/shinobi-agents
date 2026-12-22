@@ -41,6 +41,7 @@ the lane.
 
 - [references/docs-instance-convention.md](references/docs-instance-convention.md) — where each lane's output goes.
 - [references/skills-map.md](references/skills-map.md) — which skills each Shinobi must invoke (and which can't run in a subagent).
+- [references/checks.md](references/checks.md) — **read first.** Generic checks: ground-truth order, clause audit, live evidence, severity rules. Project facts are not here: they live in the project principles (the workspace `CLAUDE.md`) and the `.shinobi/` folder it names, created by `/shinobi-learn`.
 - [references/return-format.md](references/return-format.md) — how a Shinobi's final reply to the Hokage is shaped.
 
 ## The Jonin squads (16, fixed — 2 per Shinobi)
@@ -143,3 +144,10 @@ The same discipline covers `.claude/agents/<legend>/jonin/*.md` — a persona fi
 only gains a new line from a real observed mistake in one of its scoped
 repos, triggered by that persona's own "flag it in what you return" step,
 never a speculative addition.
+
+## Gates
+
+1. **Before build** (kakashi, tobirama): the ticket is reconciled against the plan docs and the invariants, and the spec ledger (numbered clauses, each with a file and a test) exists.
+2. **Before PR** (orochimaru, itachi): the clause audit has no `partial` or `missing`, and every live check has recorded command and output.
+
+A failed gate stops the chain and goes to the Hokage.

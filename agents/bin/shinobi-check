@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""shinobi-check: keep the local project principles and lessons honest.
+Usage: shinobi-check [principles-file]   (default: nearest CLAUDE.local.md / CLAUDE.md upward whose first line mentions "shinobi")
+Fails (exit 1) if: principles > 120 lines; a cited file:line does not exist (unless its line says UNVERIFIED);
+lessons ledger > 30 entries or an entry lacks the 5 fields. Local only, read-only."""
+import os, re, sys
+
+CAP_PRINCIPLES, CAP_LESSONS = 120, 30
+
+def find_principles(start):
+    d = os.path.abspath(start)
+    while True:
+        for n in ("CLAUDE.local.md", "CLAUDE.md"):
+            p = os.path.join(d, n)
+            if os.path.isfile(p) and "shinobi" in open(p, errors="ignore").readline().lower():
+                return p
+        if d == os.path.dirname(d):
+            return None
+        d = os.path.dirname(d)
+
+def main():
+    p = sys.argv[1] if len(sys.argv) > 1 else find_principles(os.getcwd())
+    if not p or not os.path.isfile(p):
+        print("FAIL: no shinobi principles file found (first line must mention shinobi)"); return 1
+    base = os.path.dirname(os.path.abspath(p))
+    text = open(p, errors="ignore").read()
+    lines = text.split("\n")
+    bad, warn = [], []
+    if len(lines) > CAP_PRINCIPLES:
+        bad.append(f"{p}: {len(lines)} lines, cap {CAP_PRINCIPLES}")
+    ref = re.compile(r"`([\w./ _-]+\.(?:md|ts|js|json|py|ex|exs|yml|yaml|sh))(?::(\d+))?`")
+    seen = set()
+    for i, line in enumerate(lines, 1):
+        for m in ref.finditer(line):
+            f, n = m.group(1), m.group(2)
+            if (f, n) in seen or f.startswith(".") or re.match(r"(npm|npx|node|mvn|python3?|git|gh|curl|jest|tsc|yarn|make)\b", f) or " -" in f:
+                continue
+            seen.add((f, n))
+            cands = [os.path.join(base, f), os.path.join(base, "docs", f)]
+            hit = next((c for c in cands if os.path.isfile(c)), None)
+            if not hit:
+                (warn if "UNVERIFIED" in line else bad).append(f"{p}:{i}: cited file not found: {f}")
+            elif n and int(n) > sum(1 for _ in open(hit, errors="ignore")):
+                bad.append(f"{p}:{i}: {f} has fewer than {n} lines")
+    m = re.search(r"`?([\w./-]*\.shinobi)/lessons\.md`?", text)
+    if m:
+        lp = os.path.join(base, m.group(1), "lessons.md")
+        if not os.path.isfile(lp):
+            bad.append(f"ledger named in principles not found: {lp}")
+        else:
+            ents = [l for l in open(lp, errors="ignore") if l.startswith("- ")]
+            if len(ents) > CAP_LESSONS:
+                bad.append(f"{lp}: {len(ents)} entries, cap {CAP_LESSONS}")
+            for l in ents:
+                if l.count(" · ") < 4:
+                    bad.append(f"{lp}: entry without the 5 fields: {l[:60]}...")
+    else:
+        warn.append("principles do not name a .shinobi/lessons.md ledger")
+    for w in warn: print("WARN:", w)
+    for b in bad: print("FAIL:", b)
+    print("shinobi-check:", "FAILED" if bad else "ok", f"({len(lines)} lines, {len(seen)} cited files checked)")
+    return 1 if bad else 0
+
+sys.exit(main())

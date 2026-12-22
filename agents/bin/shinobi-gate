@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""shinobi-gate: checks a subagent report. Parent use (this is the one that enforces):
+    echo "$REPORT" | shinobi-gate --report      # exit 2 = send the agent back to add the missing parts
+Also usable as a SubagentStop hook, but the app ignores its block (tested 2026-12-16).
+    Original description: Blocks (exit 2) a reply from itachi, orochimaru or tsunade that lacks
+(1) a clause-audit table (a markdown table row with done/partial/missing) and
+(2) recorded command-and-output (a fenced block, or the words "command" and "output").
+Reads the subagent transcript file, since last_assistant_message is not always in the event.
+Every other agent type, and a retry (stop_hook_active), passes. Local, read-only."""
+import json, re, sys
+
+GATED = {"itachi", "orochimaru", "tsunade"}
+
+def last_text(path):
+    out = ""
+    for line in open(path, errors="ignore"):
+        try: d = json.loads(line)
+        except ValueError: continue
+        if d.get("type") != "assistant": continue
+        cs = [c for c in (d.get("message", {}).get("content") or []) if isinstance(c, dict)]
+        # the report is either plain text or a SubagentHandback tool call
+        t = "\n".join(c.get("text", "") for c in cs if c.get("type") == "text")
+        t += "\n".join(str(c.get("input", {}).get("message", "")) for c in cs
+                       if c.get("type") == "tool_use" and c.get("name") == "SubagentHandback")
+        if t.strip(): out = t
+    return out
+
+def main():
+    if "--report" in sys.argv:
+        txt = sys.stdin.read()
+    else:
+        ev = json.load(sys.stdin)
+        if ev.get("agent_type") not in GATED or ev.get("stop_hook_active"):
+            return 0
+        txt = ev.get("last_assistant_message") or last_text(ev.get("agent_transcript_path", ""))
+    missing = []
+    if not re.search(r"^\s*\|.*\b(done|partial|missing)\b.*\|", txt, re.I | re.M):
+        missing.append("a clause-audit table (one row per clause of the ticket/spec: done / partial / missing, with the file or test)")
+    if "```" not in txt and not re.search(r"\bcommand\b[\s\S]*\boutput\b", txt, re.I):
+        missing.append("recorded command-and-output for every claim about live behaviour")
+    if not missing: return 0
+    print("shinobi-gate: your reply is missing " + " and ".join(missing) + ". Add it and reply again.", file=sys.stderr)
+    return 2
+
+sys.exit(main())
