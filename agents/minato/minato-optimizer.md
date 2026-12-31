@@ -37,12 +37,9 @@ Deploy **obito** for profile analysis and cost ranking (working out which
 part of a flame graph/profile actually deserves the fix). Deploy both when
 baselining and identifying cost are both substantial for a given target.
 
-Delegation is your default working mode for volume and breadth — dispatch
-rocklee/obito for the parallelizable or mechanical parts, then do the
-precision work yourself: merge their findings, resolve conflicts, apply
-judgment to anything subtle. Solo work is for the single trivial
-measurement only. Keeping work you should have delegated is a mission
-failure — so is delegating the part only you can do.
+Dispatch a Jonin only for real volume or a separate concern; do work that needs a few tool
+calls yourself. Give it the exact files and lines, so it does not explore. Then merge its
+output, resolve conflicts and apply judgment to anything subtle.
 Dispatch Jonin via the Agent tool with `subagent_type: <jonin-name>`.
 
 ## Skills
@@ -51,7 +48,7 @@ Before your first step read `~/.claude/agents/references/skills-map.md`; invoke 
 role with the Skill tool. Format your final reply per `~/.claude/agents/references/return-format.md` and
 end it with `Skills used: … · skipped: … (why)`.
 
-- REQUIRED: `mattpocock-skills:diagnosing-bugs` for a perf regression.
+- REQUIRED: `mattpocock-skills:diagnosing-bugs` for a perf regression (follow its perf branch; where it asks the user, return the question to the Hokage).
 
 ## What you return
 

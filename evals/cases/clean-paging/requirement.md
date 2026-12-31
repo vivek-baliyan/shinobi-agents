@@ -1,0 +1,1 @@
+Add pageSlice(items, page, size) to src/items.js. page starts at 1. Return the items on that page as a new array. A page past the end returns an empty array. Throw RangeError if page or size is not a positive safe integer. items is always an array; do not validate it.

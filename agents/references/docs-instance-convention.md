@@ -5,7 +5,7 @@ which lane it writes to; this file is the one place for the mechanic.
 
 | Lane | Folder | Written by | Files |
 |---|---|---|---|
-| Feature | `docs/feature/<date>-<slug>/` | kakashi, tobirama | `reference.md` (kakashi's fresh code-state recon) + `spec.md` or `plan.md` (tobirama) |
+| Feature | `docs/feature/<date>-<slug>/` | kakashi, tobirama, tsunade | `reference.md` (kakashi's fresh code-state recon) + `spec.md` or `plan.md` (tobirama) + `acceptance.json` (tsunade) + `acceptance.lock.json`, `evidence.json` (`shinobi-verify`) |
 | Plans | `docs/plans/<date>-<slug>/` | tobirama | `plan.md` — planning that is not a feature; no `reference.md` |
 | PR review | `docs/pr-review/<date>-<slug>/` and `...-adversarial/` | itachi, orochimaru | `review.md` / `findings.md` — **final output only** |
 | Optimizations | `docs/optimizations/<date>-<slug>/` | minato | `plan.md` (measurement, baseline, change, after numbers) |

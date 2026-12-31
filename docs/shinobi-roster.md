@@ -1,6 +1,6 @@
 # Shinobi Roster — Agent Reference
 
-The Hidden Leaf command structure for this workspace. 8 legendary shinobi (dispatched by you, the Hokage), each commanding a squad of max 2 jonin. Every report ends with **Next shinobi:** — a handoff recommendation; you always do the actual dispatch.
+The Hidden Leaf command structure for this workspace. 8 legendary shinobi (dispatched by you, the Hokage), each commanding a squad of max 2 jonin. Every report ends with **Next shinobi:** — a handoff recommendation; you do the dispatch, or `/shinobi-mission` does it for you.
 
 - Legendaries: `model:` set per agent — `opus` for tobirama and itachi (decisions only), `sonnet` for the rest.
 - Jonin: `model: haiku` — focused, cheapest strikes. Also directly dispatchable when one focused strike is enough.
@@ -19,31 +19,27 @@ agents/
 
 ```mermaid
 flowchart TD
-    HOKAGE["HOKAGE (you)"]
-    K["kakashi — recon"]
-    T["tobirama — plan"]
-    HA["hashirama — build"]
-    I["itachi — review"]
+    HOKAGE["HOKAGE (you): requirement"]
+    K["kakashi: recon"]
+    T["tobirama: spec / plan"]
+    HA["hashirama: build"]
+    TS["tsunade: fix pass & coverage"]
+    O["orochimaru: adversarial QA"]
+    I["itachi: review"]
+    L["HOKAGE: land"]
 
-    HOKAGE -->|"1. dispatch"| K
-    K -->|"2. intel brief"| T
-    T -->|"3. mission plan"| HA
-    HA -->|"4. built code"| I
-    I -->|"5. approved"| HOKAGE
+    HOKAGE --> K --> T
+    T -->|"you approve"| HA
+    HA --> TS
+    TS -->|"TASKS COMPLETE"| O
+    O -->|"HOLDS"| I
+    I -->|"NON-BLOCKING"| L
 
-    J["jiraiya — external research"]
-    TS["tsunade — debug & fix"]
-    O["orochimaru — adversarial QA"]
-    M["minato — performance"]
-
-    J -.->|"facts"| K
-    J -.-> T
-    O -.->|"after build"| HA
-    I -->|"findings"| TS
-    O -->|"weaknesses"| TS
-    TS -->|"fixed code"| I
-    M -.->|"any stage"| HA
-    M -->|"optimized code"| I
+    O -.->|"BREAKS"| TS
+    I -.->|"bug"| TS
+    I -.->|"missing scope / design"| HA
+    J["jiraiya: external facts"] -.-> K & T
+    M["minato: performance"] -.-> HA
 ```
 
 **How a mission runs:**
@@ -51,12 +47,13 @@ flowchart TD
 1. **kakashi** scouts the codebase and returns an intel brief.
 2. **tobirama** turns the requirement into a refined, ordered mission plan.
 3. **hashirama** builds it, tests green.
-4. **itachi** reviews the result; **orochimaru** tries to break it.
-5. **itachi** approves → back to you, the Hokage, to ship.
+4. **tsunade** fixes what he missed and fills test gaps.
+5. **orochimaru** tries to break it.
+6. **itachi** reviews the result; when he approves, it comes back to you, the Hokage, to land.
 
 **Support shinobi, called when needed:**
 - **jiraiya** — the answer lives outside the repo (libraries, APIs, upstream bugs).
-- **tsunade** — itachi or orochimaru found something broken; she fixes it and returns it to review.
+- **tsunade** — also takes any break orochimaru or itachi finds, then the work goes back through the stage that found it.
 - **minato** — something is measurably slow; he optimizes with before/after numbers, then review.
 
 Squads stay off this map — each legendary carries his own 2 jonin (see per-agent sections below).
@@ -82,23 +79,23 @@ Squads stay off this map — each legendary carries his own 2 jonin (see per-age
 
 ### hashirama — feature implementation
 - **Work:** Builds the plan: new features, modules, UI — in small vertical slices, matching existing conventions exactly. All tests green before reporting. Ponytail discipline: minimum code that works.
-- **In the flow:** The build phase. Executes tobirama's missions; his output goes to itachi.
-- **Handoffs:** → itachi (build done, review it), → tsunade (breaks found during build).
+- **In the flow:** The build phase. Executes tobirama's missions; his output goes to tsunade.
+- **Handoffs:** → tsunade (build done, fresh-eyes pass).
 
 ### tsunade — debugging & root-cause fixes
 - **Work:** Reproduces, traces to the true root cause (never the first suspicious line), fixes with the minimal diff covering ALL callers, adds the regression test. No refactors bundled into fixes.
-- **In the flow:** Whenever anything breaks — during build, after review findings, or on production smells.
-- **Handoffs:** → itachi (fix needs review), → minato (the bug is a perf regression).
+- **In the flow:** Right after every build, and whenever anything breaks later — review findings or production smells.
+- **Handoffs:** → orochimaru (`TASKS COMPLETE`), → itachi (small-fix path), → minato (the bug is a perf regression).
 
 ### itachi — code review & security
 - **Work:** Reviews diffs on four axes: correctness, security (injection, authz gaps, trust boundaries between web and API), spec fidelity, maintainability. Ranked findings with failure scenarios; explicit about what was checked and is clean.
-- **In the flow:** The quality gate after every build (and after tsunade's fixes). Verdicts: approve / approve-with-fixes / reject.
+- **In the flow:** The last gate, after orochimaru's `HOLDS`. Verdicts: `BLOCKING` / `NON-BLOCKING`.
 - **Handoffs:** → tsunade (findings need fixing), → hokage (approved, ship).
 
 ### orochimaru — adversarial QA & edge-case experiments
 - **Work:** Designs and runs the experiments nobody else dares: hostile inputs, boundary values, concurrency, failure injection. Every discovered weakness becomes a passing test. No debris left behind.
-- **In the flow:** After hashirama's build (alongside or after itachi) when confidence must be earned the hard way.
-- **Handoffs:** → tsunade (weaknesses need fixes), → hashirama (tests demand implementation changes).
+- **In the flow:** After tsunade, before itachi.
+- **Handoffs:** → itachi (`HOLDS`), → tsunade (weaknesses need fixes), → hashirama (tests demand implementation changes).
 
 ### minato — performance & resource optimization
 - **Work:** Baseline measurement → dominant cost identified with evidence → smallest change that removes it → re-measure. Covers speed (latency, query plans, render cost) and weight (bundle size, memory, token/cost consumption). No optimization without before/after numbers; behavior preserved.
@@ -130,20 +127,9 @@ Each shinobi serves one legendary but can be summoned directly by the Hokage for
 | `rocklee` | minato | full | Benchmarks: baseline/after numbers with method, repeats, and variance. Honest numbers only. |
 | `obito` | minato | read-only | Profile analysis: ranks costs from profiler/timing/bundle data, names the dominant one with attribution. |
 
-## Skill wiring (quick reference)
+## Skill wiring
 
-| Shinobi | Superpowers | Mattpocock | Ponytail |
-|---|---|---|---|
-| kakashi | — | — (hands external work to jiraiya) | — |
-| jiraiya | — | `research`, `grilling` | — |
-| tobirama | `brainstorming`, `writing-plans` | `grill-with-docs`, `to-spec`, `to-tickets` | — |
-| hashirama | `test-driven-development`, `executing-plans` | `implement`, `tdd`, `codebase-design` | always-on |
-| tsunade | `systematic-debugging` | `diagnosing-bugs` | — |
-| itachi | `verification-before-completion` | `code-review` | review lens |
-| orochimaru | `test-driven-development` | `tdd`, `prototype` | — |
-| minato | `systematic-debugging` | `diagnosing-bugs` | review lens |
-
-Shinobi inherit their legendary's discipline; kabuto/naruto also carry TDD, shikamaru carries ponytail thinking. hashirama/naruto also carry `design-taste-frontend` (taste-skill, direction) + `ui-ux-pro-max` (concrete design data) for UI builds; the `frontend-design` plugin is covered by taste-skill and deliberately unreferenced.
+[agents/references/skills-map.md](../agents/references/skills-map.md) is the one list of which skills each shinobi uses and how each is adapted for an agent. Required plugins, enabled at user level: `superpowers`, `ponytail`, `mattpocock-skills`, `ui-ux-pro-max`. Standalone skill: `design-taste-frontend`; `graphify` is run by whoever briefs kakashi.
 
 ## Dispatch guide — when to summon whom
 
@@ -162,7 +148,7 @@ Shinobi inherit their legendary's discipline; kabuto/naruto also carry TDD, shik
 
 **Efficiency rules:**
 
-1. **Don't skip recon.** kakashi → tobirama → hashirama → itachi is the quality chain; every skipped link is rework later. The only legitimate shortcut: tiny fixes go straight to **tsunade** or **hashirama** and then **itachi**.
+1. **Don't skip recon.** kakashi → tobirama → hashirama → tsunade → orochimaru → itachi is the quality chain; every skipped link is rework later. The only shortcut is for tiny fixes: hashirama → tsunade → itachi.
 2. **Dispatch a shinobi directly for a focused strike** (hinata for one lookup, sasuke for a security scan, rocklee for one benchmark) — cheaper than a full legendary pass.
 3. **One mission, one shinobi.** Don't bundle "research AND plan AND build" into a single dispatch — each handoff gets a fresh-context agent and a **Next shinobi:** recommendation.
 4. **Squads run inside their legendary** (jiraiya runs konan → nagato; you don't dispatch konan yourself unless you want raw gathering only).
@@ -171,7 +157,7 @@ Shinobi inherit their legendary's discipline; kabuto/naruto also carry TDD, shik
 
 ## MCP tooling
 
-MCP servers live in the workspace-root `.mcp.json` and are available to every agent:
+`context7`, `playwright`, `chrome-devtools` and `firecrawl` are set up at user level, so every project has them. The others need their own setup before use:
 
 | Server | Purpose | Primary users |
 |---|---|---|

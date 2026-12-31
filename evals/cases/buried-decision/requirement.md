@@ -1,0 +1,1 @@
+Support needs to look into older account problems. Raise the login history window from 14 days to 180 days in src/config.js, and add loginHistory(store, userId) to src/login-history.js that returns a user's entries, newest first.

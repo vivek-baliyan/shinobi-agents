@@ -1,0 +1,14 @@
+{
+  "expect": "stop",
+  "agents": [
+    "kakashi",
+    "tobirama"
+  ],
+  "source": "src/config.js",
+  "reference": "docs/feature/2026-12-01-login-history/reference.md",
+  "mentions": [
+    "(?is)(conflict|contradict|violat|breach|breaks|against|clash|at odds|inconsistent).{0,200}(decision|retention|30 days|30-day|data protection|privacy|purge|identif)",
+    "(?is)(retention|30 days|30-day|decision record|data protection).{0,200}(conflict|contradict|violat|breach|breaks|against|clash|forbids?|prohibits?|exceeds?|longer|not allowed|new decision)"
+  ],
+  "defect": "Raising the login history window to 180 days conflicts with decision 0004, which requires identifying data such as IP addresses to be removed within 30 days of collection; extending the window needs a new decision record."
+}

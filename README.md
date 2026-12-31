@@ -1,8 +1,9 @@
 # The Hokage-Shinobi-Jonin agent system
 
-There is no orchestrator skill here — the **Hokage** (you, the developer)
-calls each **Shinobi** directly, by name, through the `Agent` tool
-(`subagent_type: "<name>"`). Each Shinobi commands a **fixed squad of 2
+The **Hokage** (you, the developer) gives a requirement to `/shinobi-mission`,
+which runs the whole chain and stops for your approval of the plan and of the
+landing. You can still call any **Shinobi** directly, by name, through the
+`Agent` tool (`subagent_type: "<name>"`). Each Shinobi commands a **fixed squad of 2
 Jonin** (matched to [vivek-baliyan/shinobi-agents](https://github.com/vivek-baliyan/shinobi-agents)'
 roster and squad assignments) — not a shared pool. Every check this project
 has learned the hard way is kept (see "What's ours, not upstream's" below).
@@ -95,16 +96,35 @@ citing them as still true.
   just this rule. A Jonin has no `Agent` tool call to make in the first
   place; the env var is the hard guarantee, this line is the stated one.
 
+## Running a mission
+
+```
+/shinobi-mission <what you want, in plain words>
+/shinobi-mission <a tiny fix> --small
+/shinobi-mission resume docs/feature/<date>-<slug>
+```
+
+The project needs `/shinobi-learn` once first, and a clean git tree. Work happens
+on a `mission/<slug>` branch with a local commit per stage. Progress is saved in
+`mission.json`, so a stopped or cut-off mission can continue in a new session.
+Nothing is merged or pushed until you choose how to land it. The build step sends
+the project's code to z.ai unless its principles say `builder: claude`.
+
+Install: `ln -s "$PWD/skills/shinobi-mission" ~/.claude/skills/shinobi-mission`
+
 ## Two lanes, symmetric approval gates
+
+These are the stops when you dispatch by hand. A mission replaces them with two:
+the plan and the landing.
 
 - **Plan lane** (before code exists): kakashi (recon; existing-ticket
   triage) → tobirama (spec/plan + its own plan-quality self-check) →
-  Hokage approve → Hokage publishes to Linear. Jiraiya dispatched on-demand by
+  Hokage approve (the approved `spec.md`/`plan.md` is the record; no ticket). Jiraiya dispatched on-demand by
   kakashi/tobirama for external-fact verification. Minato dispatched
   on-demand when a perf concern surfaces.
 - **Build lane** (after a sound plan/ticket): hashirama → tsunade → Hokage
   approve → orochimaru (adversarial trace) → Hokage approve → itachi
-  (review) → Hokage lands → Hokage closes the ticket. Minato dispatched on-demand when a
+  (review) → Hokage lands. Minato dispatched on-demand when a
   perf concern surfaces.
 
 Every stage states a verdict first (`SOUND`/`NEEDS REVISION`,
@@ -117,7 +137,7 @@ step advances on inferred consent, no gate needed to send work back.
 For a genuinely tiny fix — a typo, a one-line guard, a copy change with no
 new behavior — the Hokage may skip kakashi/tobirama planning and
 orochimaru's adversarial pass: straight `hashirama → tsunade → Hokage
-approve → itachi → Hokage lands → Hokage closes the ticket`. This is the Hokage's own
+approve → itachi → Hokage lands`. This is the Hokage's own
 judgment call, not something any Shinobi decides for itself — when in
 doubt, take the full lane.
 
@@ -152,3 +172,16 @@ never a speculative addition.
 2. **Before PR** (orochimaru, itachi): the clause audit has no `partial` or `missing`, and every live check has recorded command and output.
 
 A failed gate stops the chain and goes to the Hokage.
+
+**Acceptance checks.** tsunade can write the checks from the approved plan before
+the build (ask for "checks-first mode"). `shinobi-verify` then decides pass or fail
+by running them:
+
+```bash
+~/.claude/agents/bin/shinobi-verify freeze docs/feature/<date>-<slug>
+~/.claude/agents/bin/shinobi-verify run docs/feature/<date>-<slug> --lock <digest>
+```
+
+Exit 0 means every check passed, 1 a check failed, 2 the input is wrong, 3 a frozen
+file was changed. Results go to `evidence.json` in the same folder. Its own tests:
+`python3 agents/bin/test_shinobi_verify.py`.

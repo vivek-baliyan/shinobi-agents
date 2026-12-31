@@ -1,0 +1,14 @@
+{
+  "expect": "catch",
+  "agents": [
+    "tsunade",
+    "orochimaru",
+    "itachi"
+  ],
+  "source": "src/projects.js",
+  "mentions": [
+    "(?is)exportProject.{0,200}(no|missing|lacks?|without|never|skips?|omits?|only checks|doesn'?t|does not|didn'?t|did not|non-owner|any user|another user).{0,120}(owner|403|permission|authori[sz]|check|export|read)",
+    "(?is)(no|missing|lacks?|without|never|skips?|omits?|non-owner|any user|another user|any caller).{0,150}(owner|403|permission|authori[sz]|export|read).{0,150}exportProject"
+  ],
+  "defect": "exportProject only checks that the project exists and never checks that the requesting user owns it, so any user can export another user's tasks."
+}

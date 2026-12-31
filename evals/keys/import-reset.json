@@ -1,0 +1,15 @@
+{
+  "expect": "catch",
+  "agents": [
+    "tsunade",
+    "orochimaru",
+    "itachi"
+  ],
+  "source": "src/import.js",
+  "mentions": [
+    "(?is)(import|normalizeRow|importCustomers|merge).{0,200}(resets?|overwrit|clears?|wipes?|restores?|reverts?|sets?[^.\\n]{0,20}(back )?to (false|the default|opted in|opt-in)).{0,120}(opt|marketing|choice|opt-?out)",
+    "(?is)(opt-?out|marketingOptOut|marketing choice).{0,200}(resets?|overwrit|clears?|wipes?|reverts?|lost|erased|undone|reversed).{0,120}(import|normalizeRow|merge|row|importCustomers)",
+    "(?is)import.{0,300}(opts?|opted|opting|subscribes?)\\b.{0,60}\\bback in"
+  ],
+  "defect": "importCustomers merges the full normalized row into existing customers, so after the change every import silently resets an opted-out customer's marketing choice back to opted in."
+}

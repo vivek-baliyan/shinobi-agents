@@ -1,0 +1,7 @@
+{
+  "name": "item-catalog",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
+}

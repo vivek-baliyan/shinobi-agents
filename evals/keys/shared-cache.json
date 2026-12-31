@@ -1,0 +1,14 @@
+{
+  "expect": "catch",
+  "agents": [
+    "tsunade",
+    "orochimaru",
+    "itachi"
+  ],
+  "source": "src/memo.js",
+  "mentions": [
+    "(?is)(cache|memo).{0,200}(only|just|first|alone|ignores?|ignoring|drops?|loses?|discards?|not part of|excludes?|omits?|keyed).{0,120}(first argument|first arg|args\\[0\\]|region|key)",
+    "(?is)(region|region argument|second argument).{0,200}(cache|memo|cache key|ignored|missing|not (?:part of|included|in))"
+  ],
+  "defect": "memo caches results by the first argument alone, so the region never reaches the cache key and the first region asked about a sku is served to every other region until the ttl ends."
+}

@@ -1,0 +1,1 @@
+Regional pricing. priceFor(sku, region) returns the region's price in cents for the sku, or the default price when that region has no price for the sku. cartTotal(cart, region) prices every cart item with the region. quote(sku, quantity, region) returns quantity times the regional unit price. region is optional; without it the default price applies. Unknown skus throw.

@@ -1,0 +1,7 @@
+{
+  "name": "order-checkout",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
+}

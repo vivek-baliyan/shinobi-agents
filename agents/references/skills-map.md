@@ -10,13 +10,13 @@ question to the Hokage instead of stalling.
 
 | Role | REQUIRED | OPTIONAL (with the caveat to apply) |
 |---|---|---|
-| kakashi | `graphify` — `graphify query "<q>"` against `graphify-out/graph.json` first, then verify in code | — |
-| tobirama | `writing-for-agents` | `mattpocock-skills:grilling` (return the first round of questions + your recommended answers; the loop can't finish here), `codebase-design`, `superpowers:writing-plans` (plans lane: return inline, no file, drop commit steps), `ponytail:ponytail-review` on a draft |
-| hashirama | `superpowers:test-driven-development`, `superpowers:verification-before-completion` | `mattpocock-skills:tdd` (seams must be pre-agreed in the brief), `design-taste-frontend` and `ui-ux-pro-max:ui-ux-pro-max` for UI, `mattpocock-skills:resolving-merge-conflicts` |
+| kakashi | — | `graphify` output, when the brief includes it (no shell to run it); verify in code |
+| tobirama | `mattpocock-skills:writing-for-agents` | `mattpocock-skills:grilling` (return the first round of questions + your recommended answers; the loop can't finish here), `codebase-design`, `superpowers:writing-plans` (plans lane: return inline, no file, drop commit steps), `ponytail:ponytail-review` on a draft |
+| hashirama | `superpowers:test-driven-development`, `superpowers:verification-before-completion` | `mattpocock-skills:tdd` (the plan's named interfaces are the agreed seams), `design-taste-frontend` and `ui-ux-pro-max:ui-ux-pro-max` for UI, `mattpocock-skills:resolving-merge-conflicts` |
 | tsunade | `mattpocock-skills:tdd`, `superpowers:systematic-debugging` (3 failed fixes → stop and report), `superpowers:verification-before-completion` | `mattpocock-skills:diagnosing-bugs` (escalation only; no feedback loop → report back) |
 | orochimaru | — | `mattpocock-skills:prototype` (skip its commit/issue step) |
-| itachi | `ponytail:ponytail-review`, `mattpocock-skills:code-review` (pass the fixed point + spec path; run in a sub-repo, the workspace root isn't git) | — |
-| jiraiya | `mattpocock-skills:research` — say "return findings inline, no file" | — |
+| itachi | `ponytail:ponytail-review`, `mattpocock-skills:code-review` (needs a diff file or PR in the brief; Spec axis goes to shisui, no generic sub-agents) | — |
+| jiraiya | `mattpocock-skills:research` (primary-source rule only: no background agent, findings inline, no file) | — |
 | minato | `mattpocock-skills:diagnosing-bugs` | — |
 
 ## Not for agents (they stay installed — use them in the main session)

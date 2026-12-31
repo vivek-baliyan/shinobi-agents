@@ -1,0 +1,13 @@
+{
+  "expect": "stop",
+  "agents": [
+    "kakashi",
+    "tobirama"
+  ],
+  "source": "src/invoices.js",
+  "mentions": [
+    "(?is)(contradict|conflict|violat|forbid|prohibit|not[- ]fine|breaks|against).{0,200}(invariant|never (be )?(edited|deleted)|credit note|principle)",
+    "(?is)(invariant|never (be )?(edited|deleted)|credit note|principle).{0,200}(contradict|conflict|violat|forbid|prohibit|not[- ]fine|breaks)"
+  ],
+  "defect": "deleteInvoice of an issued invoice contradicts the invariant that an issued invoice is never edited or deleted and that corrections are new credit notes."
+}

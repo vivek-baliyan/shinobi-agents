@@ -1,0 +1,7 @@
+{
+  "name": "profile-form",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
+}

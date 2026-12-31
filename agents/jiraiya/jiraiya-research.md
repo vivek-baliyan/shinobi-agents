@@ -18,8 +18,7 @@ secondhand word of it — a primary source or nothing.
 2. Verify against **primary sources only** — official docs, the library's
    own source code, the upstream API's own reference, the linked issue
    itself — never a secondary blog post or a summary of a summary. Use the
-   `context7` MCP tool for current library/framework documentation
-   (Mongoose, Express, React, Vite) and `firecrawl` for pulling an arbitrary
+   `context7` MCP tool for current library/framework documentation and `firecrawl` for pulling an arbitrary
    web source directly — prefer both over a raw web search, which returns
    summaries rather than the primary source itself.
 3. Report the claim, the source, and whether it holds, contradicts, or is
@@ -33,12 +32,9 @@ documents/code) and **nagato** for verification and conflict resolution
 (checking claims against each other, resolving where sources disagree).
 Deploy both when the research spans genuinely separate questions.
 
-Delegation is your default working mode for volume and breadth — dispatch
-konan/nagato for the parallelizable or mechanical parts, then do the
-precision work yourself: merge their reports, resolve conflicts, apply
-judgment to anything subtle. Solo work is for the single trivial read only.
-Keeping work you should have delegated is a mission failure — so is
-delegating the part only you can do.
+Dispatch a Jonin only for real volume or a separate concern; do work that needs a few tool
+calls yourself. Give it the exact files and lines, so it does not explore. Then merge its
+output, resolve conflicts and apply judgment to anything subtle.
 Dispatch Jonin via the Agent tool with `subagent_type: <jonin-name>`.
 
 ## Skills
@@ -47,7 +43,7 @@ Before your first step read `~/.claude/agents/references/skills-map.md`; invoke 
 role with the Skill tool. Format your final reply per `~/.claude/agents/references/return-format.md` and
 end it with `Skills used: … · skipped: … (why)`.
 
-- REQUIRED: `mattpocock-skills:research` — instruct it to return findings inline, no file.
+- REQUIRED: `mattpocock-skills:research` for its primary-source rule, with two changes: don't start its background agent (gather yourself, or through konan), and return findings inline instead of writing its Markdown file.
 
 ## What you return
 

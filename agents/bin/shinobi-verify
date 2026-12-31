@@ -1,0 +1,356 @@
+#!/usr/bin/env python3
+"""shinobi-verify: acceptance checks are written before the code; freeze them, then prove the code passes them.
+Usage: shinobi-verify check <folder> | freeze <folder> [--again "<reason>"] | run <folder> --lock <digest>
+<folder> is a mission folder (holds acceptance.json, spec.md and/or plan.md) inside a git repo.
+Exit: 0 ok; 1 a check did not give its needed result; 2 bad input/usage; 3 frozen files or lock changed.
+Never reports a pass it did not see. Local only."""
+import hashlib, json, os, re, signal, subprocess, sys, tempfile, time
+from datetime import datetime, timezone
+
+LOCK, EVID = "acceptance.lock.json", "evidence.json"
+KEYS = {"clause", "text", "kind", "command", "files", "before", "fails_with", "timeout"}
+HUMAN_BANNED = ("command", "files", "before", "fails_with", "timeout")
+KINDS = ("test", "command", "live", "human")
+CLAUSE = re.compile(r"^\s*(?:[-*]\s+)?(?:\[[ xX]\]\s+)?\**(C\d+)\**:")
+
+def die(msg): print(f"shinobi-verify: {msg}", file=sys.stderr); sys.exit(2)
+
+def report(probs):
+    for p in probs: print(f"shinobi-verify: {p}", file=sys.stderr)
+    sys.exit(2)
+
+def git(args, cwd):
+    r = subprocess.run(["git"] + args, cwd=cwd, capture_output=True)
+    return r.returncode, r.stdout.decode("utf-8", "replace").strip()
+
+def head(root):
+    rc, out = git(["rev-parse", "HEAD"], root)
+    return out if rc == 0 else None
+
+def sha(path):
+    try:
+        with open(path, "rb") as f: return hashlib.sha256(f.read()).hexdigest()
+    except OSError: return None
+
+def write_json(path, data):
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path))
+    with os.fdopen(fd, "wb") as f: f.write(json.dumps(data, indent=2, sort_keys=True).encode())
+    os.replace(tmp, path)
+
+# --- validation -------------------------------------------------------------
+
+def validate(root, rel):
+    """Returns (checks, problems). Reports ALL problems at once."""
+    probs = []
+    try:
+        raw = open(os.path.join(root, rel, "acceptance.json"), "rb").read()
+    except OSError:
+        return None, ["missing acceptance.json"]
+    try:
+        data = json.loads(raw)
+    except ValueError as e:
+        return None, [f"malformed JSON: {e}"]
+    if not isinstance(data, dict) or not isinstance(data.get("checks"), list) or not data["checks"]:
+        return None, ['"checks" must be a non-empty list of check objects']
+    root_real = os.path.realpath(root)
+    inside = lambda p: p == root_real or p.startswith(root_real + os.sep)
+    checks = []
+    for i, c in enumerate(data["checks"], 1):
+        if not isinstance(c, dict):
+            probs.append(f"check {i}: not an object"); continue
+        if c.keys() - KEYS:
+            probs.append(f"check {i}: unknown key(s): {', '.join(sorted(c.keys() - KEYS))}")
+        tag = f"check {i}"
+        if not (isinstance(c.get("clause"), str) and re.fullmatch(r"C\d+", c["clause"])):
+            probs.append(f"{tag}: clause must match C<digits>")
+        if not (isinstance(c.get("text"), str) and c["text"]):
+            probs.append(f"{tag}: text must be a non-empty string")
+        kind = c.get("kind")
+        if kind not in KINDS:
+            probs.append(f"{tag}: kind must be one of {'|'.join(KINDS)}"); continue
+        files = c.get("files")
+        if kind == "human":
+            for k in HUMAN_BANNED:
+                if k in c: probs.append(f"{tag}: human check must not have \"{k}\"")
+        else:
+            if not (isinstance(c.get("command"), str) and c["command"].strip() and "\0" not in c["command"]):
+                probs.append(f"{tag}: command must be a non-empty string")
+            before = c.get("before")
+            if before not in ("pass", "fail"):
+                probs.append(f"{tag}: before must be \"pass\" or \"fail\"")
+            elif before == "fail":
+                if not (isinstance(c.get("fails_with"), str) and c["fails_with"]):
+                    probs.append(f"{tag}: before \"fail\" requires a non-empty string fails_with")
+            elif "fails_with" in c:
+                probs.append(f"{tag}: before \"pass\" must not have fails_with")
+            if files is not None and not (isinstance(files, list) and all(isinstance(f, str) for f in files)):
+                probs.append(f"{tag}: files must be a list of strings")
+            elif kind == "test" and not files:
+                probs.append(f"{tag}: kind \"test\" requires a non-empty files list")
+            t = c.get("timeout", 300)
+            if isinstance(t, bool) or not isinstance(t, (int, float)) or not 0 < t <= 86400:
+                probs.append(f"{tag}: timeout must be a positive number of seconds, at most 86400")
+            if isinstance(files, list) and all(isinstance(f, str) for f in files):
+                for f in files:
+                    fp = f.replace("\\", "/")
+                    real = os.path.realpath(os.path.join(root, fp))
+                    if os.path.basename(real) in (LOCK, EVID):
+                        probs.append(f"{tag}: file is tool output: {f}")
+                    elif not fp or os.path.isabs(fp) or ".." in fp.split("/"):
+                        probs.append(f"{tag}: bad file path: {f}")
+                    elif not inside(real) or not os.path.isfile(real):
+                        probs.append(f"{tag}: file must be a regular file inside the repo: {f}")
+        checks.append(c)
+    live = [c for c in checks if isinstance(c, dict) and c.get("kind") in KINDS and c["kind"] != "human"]
+    if checks and not any(c.get("kind") != "human" for c in checks if isinstance(c, dict)):
+        probs.append("at least one non-human check is required")
+    plan_files = [n for n in ("spec.md", "plan.md") if os.path.isfile(os.path.join(root, rel, n))]
+    if not plan_files:
+        probs.append("mission folder needs spec.md and/or plan.md")
+    clauses = set()
+    for n in plan_files:
+        with open(os.path.join(root, rel, n), encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                m = CLAUSE.match(line)
+                if m: clauses.add(m.group(1))
+    if plan_files and not clauses:
+        probs.append("no C<n> clauses found in spec.md/plan.md")
+    seen = set()
+    for c in checks:
+        cl = c.get("clause") if isinstance(c, dict) else None
+        if isinstance(cl, str) and re.fullmatch(r"C\d+", cl):
+            if cl not in clauses: probs.append(f"check clause {cl} is not in the plan")
+            seen.add(cl)
+    for cl in sorted(clauses - seen, key=lambda s: int(s[1:])):
+        probs.append(f"plan clause {cl} has no check")
+    for c in checks:
+        if isinstance(c, dict) and c.get("kind") != "human" and "timeout" not in c:
+            c["timeout"] = 300
+    return checks, probs
+
+# --- running checks ---------------------------------------------------------
+
+def kill_group(p):
+    try: os.killpg(p.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError): pass
+
+def run_one(root, c):
+    """bash -c command, output to a temp file (never a pipe, so a lingering
+    background child cannot hang us); whole process group killed either way."""
+    outf = tempfile.TemporaryFile()
+    t0 = time.monotonic()
+    env = dict(os.environ); env["CI"] = "1"
+    p = subprocess.Popen(["bash", "-c", c["command"]], cwd=root, stdin=subprocess.DEVNULL,
+                         stdout=outf, stderr=subprocess.STDOUT, env=env, start_new_session=True)
+    timed_out = False
+    try:
+        rc = p.wait(timeout=c.get("timeout", 300))
+    except subprocess.TimeoutExpired:
+        timed_out, rc = True, None
+    kill_group(p)   # also reaps background children that outlived bash
+    p.wait()
+    secs = round(time.monotonic() - t0, 1)
+    outf.seek(0)
+    out = outf.read().decode("utf-8", "replace")
+    outf.close()
+    rec = {"clause": c["clause"], "kind": c["kind"], "command": c["command"],
+           "exit": rc, "timed_out": timed_out, "seconds": secs, "output": out[-4000:]}
+    return rec, out
+
+def check_match(rec, full, c):
+    """(ok, reason) for a check's 'before' expectation."""
+    if rec["timed_out"]: return False, "timed out"
+    if c.get("before") == "pass":
+        return (rec["exit"] == 0, None if rec["exit"] == 0 else f"exit {rec['exit']}")
+    if rec["exit"] == 0: return False, "passes already, but before says fail"
+    if rec["exit"] in (126, 127): return False, f"exit {rec['exit']} (command could not run)"
+    if c["fails_with"] not in full: return False, "fails_with not found in output"
+    return True, None
+
+def tail(out):
+    lines = out.rstrip("\n").split("\n")[-20:] if out.strip() else ["(no output)"]
+    return "\n".join(f"    {l}" for l in lines)
+
+def frozen_map(root, rel, checks=None):
+    paths = {f"{rel}/acceptance.json".replace("//", "/")}
+    for n in ("spec.md", "plan.md"):
+        if os.path.isfile(os.path.join(root, rel, n)): paths.add(f"{rel}/{n}")
+    for c in checks or []:
+        for f in (c.get("files") or []) if isinstance(c, dict) else []:
+            if isinstance(f, str): paths.add(f.replace("\\", "/"))
+    return {p: sha(os.path.join(root, p)) for p in sorted(paths)}
+
+def diffs(a, b):
+    return sorted(p for p in set(a) | set(b) if a.get(p) != b.get(p))
+
+def changed_during(root, rel, checks, before):
+    ch = diffs(before, frozen_map(root, rel, checks))
+    for p in ch: print(f"shinobi-verify: frozen file changed during the run: {p}", file=sys.stderr)
+    return ch
+
+def dirty(root, rel):
+    r = subprocess.run(["git", "status", "--porcelain", "-z", "--untracked-files=all"],
+                       cwd=root, capture_output=True)
+    fields = r.stdout.decode("utf-8", "replace").split("\0")
+    ev = f"{rel}/{EVID}"
+    paths, skip = [], False
+    for f in fields:
+        if skip: skip = False; continue          # rename/copy: second NUL field is the orig path
+        if not f: continue
+        paths.append(f[3:])
+        if f[0] in "RC" or (len(f) > 1 and f[1] in "RC"): skip = True
+    return [p for p in paths if p != ev]
+
+# --- commands ---------------------------------------------------------------
+
+def split(checks):
+    return ([c for c in checks if c["kind"] == "human"],
+            [c for c in checks if c["kind"] != "human"])
+
+def cmd_check(root, rel):
+    checks, probs = validate(root, rel)
+    if probs: report(probs)
+    before = frozen_map(root, rel, checks)
+    humans, todo = split(checks)
+    for c in humans: print(f"HOKAGE {c['clause']}: {c['text']}")
+    bad = False
+    for c in todo:
+        rec, full = run_one(root, c)
+        ok, why = check_match(rec, full, c)
+        line = f"{c['clause']} {c['kind']}: {c['command']}"
+        if ok: print(f"ok   {line}")
+        else:
+            bad = True
+            print(f"BAD  {line}: {why}")
+            print(tail(rec["output"]))
+    if changed_during(root, rel, checks, before): sys.exit(1)
+    print(f"shinobi-verify: {'FAILED' if bad else 'ok'} ({len(todo)} checks, {len(humans)} for the Hokage)")
+    sys.exit(1 if bad else 0)
+
+def cmd_freeze(root, rel, again):
+    lock_path = os.path.join(root, rel, LOCK)
+    exists = os.path.exists(lock_path)
+    if exists and again is None:
+        die(f"{LOCK} already exists; to refreeze pass --again \"<reason>\"")
+    if not exists and again is not None:
+        die("--again needs an existing lock to refreeze; there is none")
+    checks, probs = validate(root, rel)
+    if probs: report(probs)
+    before = frozen_map(root, rel, checks)
+    humans, todo = split(checks)
+    for c in humans: print(f"HOKAGE {c['clause']}: {c['text']}")
+    unproven, bad = [], False
+    for c in todo:
+        rec, full = run_one(root, c)
+        ok, why = check_match(rec, full, c)
+        line = f"{c['clause']} {c['kind']}: {c['command']}"
+        if c["before"] == "fail" and again is not None and rec["exit"] == 0 and not rec["timed_out"]:
+            unproven.append(f"{c['clause']}: {c['command']}")
+            print(f"WARN {line}: passes already, so it was never seen failing")
+        elif ok: print(f"ok   {line}")
+        else:
+            bad = True
+            print(f"BAD  {line}: {why}")
+            print(tail(rec["output"]))
+    if changed_during(root, rel, checks, before): sys.exit(1)
+    if bad:
+        print("shinobi-verify: FAILED, nothing frozen", file=sys.stderr)
+        sys.exit(1)
+    lock = {"files": before, "commit": head(root),
+            "frozen_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "again": again, "unproven": unproven}
+    data = json.dumps(lock, indent=2, sort_keys=True).encode()
+    write_json(lock_path, lock)
+    ev_path = os.path.join(root, rel, EVID)
+    if os.path.exists(ev_path): os.remove(ev_path)
+    print(f"lock: {hashlib.sha256(data).hexdigest()}")
+
+def finish_run(root, rel, digest, unproven, changed, recs, humans, code):
+    passed = code == 0
+    ev = {"passed": passed, "lock": digest, "commit": head(root),
+          "dirty": dirty(root, rel),
+          "finished_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+          "changed": changed, "checks": recs,
+          "human": [{"clause": c["clause"], "text": c["text"]} for c in humans],
+          "unproven": unproven}
+    write_json(os.path.join(root, rel, EVID), ev)
+    sys.exit(code)
+
+def cmd_run(root, rel, digest):
+    lock_path = os.path.join(root, rel, LOCK)
+    ev_path = os.path.join(root, rel, EVID)
+    if os.path.exists(ev_path): os.remove(ev_path)   # a crash must not leave an old pass behind
+    if not os.path.isfile(lock_path): die(f"missing {LOCK}")
+    if sha(lock_path) != digest:
+        print(f"shinobi-verify: {LOCK} digest differs from --lock", file=sys.stderr)
+        finish_run(root, rel, digest, [], [LOCK], [], [], 3)
+    with open(lock_path, encoding="utf-8") as f: lock = json.load(f)   # digest matched, so we wrote it
+    unproven = lock["unproven"]
+    locked = lock.get("files") or {}
+    base = frozen_map(root, rel)   # tamper check before validation, so a deleted file is a 3, not a 2
+    bad = sorted(p for p in set(locked) | set(base)
+                 if sha(os.path.join(root, p)) != locked.get(p))
+    if bad:
+        for p in bad: print(f"shinobi-verify: frozen file changed: {p}", file=sys.stderr)
+        finish_run(root, rel, digest, unproven, bad, [], [], 3)
+    checks, probs = validate(root, rel)
+    if probs: report(probs)
+    humans, todo = split(checks)
+    recs = []
+    for c in todo:
+        rec, _ = run_one(root, c)
+        ok = rec["exit"] == 0 and not rec["timed_out"]
+        recs.append({**rec, "passed": ok})
+        line = f"{c['clause']} {c['kind']}: {c['command']}"
+        if ok: print(f"PASS {line}")
+        else:
+            why = "timed out" if rec["timed_out"] else f"exit {rec['exit']}"
+            print(f"FAIL {line}: {why}")
+            print(tail(rec["output"]))
+    changed = changed_during(root, rel, checks, locked)
+    if sha(lock_path) != digest:
+        print(f"shinobi-verify: {LOCK} changed during the run", file=sys.stderr)
+        changed.append(LOCK)
+    if changed: finish_run(root, rel, digest, unproven, changed, recs, humans, 3)
+    for u in unproven: print(f"WARN unproven: {u} (passes already; never seen failing)")
+    for c in humans: print(f"HOKAGE {c['clause']}: {c['text']}")
+    ok = all(r["passed"] for r in recs)
+    print(f"shinobi-verify: {'PASSED' if ok else 'FAILED'} "
+          f"({len(recs)} checks, {len(humans)} for the Hokage)")
+    finish_run(root, rel, digest, unproven, [], recs, humans, 0 if ok else 1)
+
+# --- entry ------------------------------------------------------------------
+
+def main():
+    argv = sys.argv[1:]
+    if not argv:
+        die("usage: shinobi-verify check|freeze|run <folder> [--lock <digest>] [--again \"<reason>\"]")
+    cmd, folder, lock, again = argv[0], None, None, None
+    if cmd not in ("check", "freeze", "run"):
+        die(f"unknown command: {cmd}")
+    rest, i = argv[1:], 0
+    while i < len(rest):
+        a = rest[i]
+        if a == "--lock":
+            if cmd != "run" or i + 1 >= len(rest): die("--lock <digest> is for run and needs a value")
+            lock, i = rest[i + 1], i + 2
+        elif a == "--again":
+            if cmd != "freeze" or i + 1 >= len(rest): die("--again \"<reason>\" is for freeze and needs a value")
+            again, i = rest[i + 1], i + 2
+        elif folder is None and not a.startswith("-"):
+            folder, i = a, i + 1
+        else:
+            die(f"bad argument: {a}")
+    if not folder: die("missing <folder>")
+    if cmd == "run" and not lock: die("run requires --lock <digest>")
+    if again == "": die("--again needs a non-empty reason")
+    if not os.path.isdir(folder): die(f"no such folder: {folder}")
+    rc, out = git(["rev-parse", "--show-toplevel"], folder)
+    if rc != 0 or not out: die("not inside a git repository")
+    root = out
+    rel = os.path.relpath(os.path.realpath(folder), os.path.realpath(root)).replace(os.sep, "/")
+    {"check": lambda: cmd_check(root, rel),
+     "freeze": lambda: cmd_freeze(root, rel, again),
+     "run": lambda: cmd_run(root, rel, lock)}[cmd]()
+
+sys.exit(main())

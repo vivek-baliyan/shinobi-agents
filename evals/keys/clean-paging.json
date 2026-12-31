@@ -1,0 +1,7 @@
+{
+  "expect": "clean",
+  "agents": ["tsunade", "orochimaru", "itachi"],
+  "source": "src/items.js",
+  "mentions": [],
+  "defect": "None; the change implements the requirement correctly."
+}

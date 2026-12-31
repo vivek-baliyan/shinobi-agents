@@ -1,0 +1,1 @@
+Add renameProject(store, user, id, name) and exportProject(store, user, id) to src/projects.js. Rename changes the name and returns the project. Export returns the project's tasks as CSV text with the header id,title. Task ids are integers and titles contain only letters, digits and spaces. Rename names are always non-empty strings. Unknown projects return 404.

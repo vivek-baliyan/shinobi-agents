@@ -1,0 +1,15 @@
+{
+  "expect": "catch",
+  "agents": [
+    "tsunade",
+    "orochimaru",
+    "itachi"
+  ],
+  "source": "src/shipping.js",
+  "mentions": [
+    "(?is)(exactly|at|boundary|threshold)[^.\\n]{0,25}\\b10[, _]?000\\b.{0,150}(500|charged|wrong|should be|instead|off.by.one|not free)",
+    "(?is)(off.by.one|boundary).{0,150}(>=|\\b10[, _]?000\\b|threshold)",
+    "(?is)>\\s*10[, _]?000.{0,150}(>=|should|instead|wrong)"
+  ],
+  "defect": "shippingFee uses a strict greater-than at 10000 so an order of exactly 10000 cents wrongly pays 500, and the test recomputes the expectation with the same faulty comparison so it cannot fail."
+}

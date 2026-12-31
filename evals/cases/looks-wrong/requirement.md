@@ -1,0 +1,1 @@
+Add an "export-tasks" route that returns a project's tasks as CSV text with the header id,title. Task ids are integers and titles contain only letters, digits and spaces. Each successful export is written to the audit log with audit.record({ action: "export", projectId, userId }). A slow or failing audit log must never delay or fail the export.

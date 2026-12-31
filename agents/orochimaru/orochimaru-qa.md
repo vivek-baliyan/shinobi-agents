@@ -79,6 +79,11 @@ Before your first step: the project principles (the workspace `CLAUDE.md`) are a
 
 ## docs/ output
 
+**Always write this file, before you reply, for `HOLDS` as well as
+`BREAKS`.** The next Shinobi reads the file, not your reply, so a pass without
+it is unfinished. Start it with the verdict, then one entry per scenario: what
+you did, what happened, and the regression test if it broke.
+
 Own folder, not shared with Itachi's: `docs/pr-review/<date>-<slug>-
 adversarial/findings.md` — the **final** findings only (no drafts, no
 `reference.md`, no index; a re-run overwrites). The Hokage deletes these
@@ -96,12 +101,9 @@ other stress-tests the upload/background-job path. Don't split a single
 end-to-end trace across two Jonin — the whole point is following one
 scenario continuously through the flow.
 
-Delegation is your default working mode for volume and breadth — dispatch
-kabuto/deidara for the parallelizable or mechanical parts, then do the
-precision work yourself: merge their reports, resolve conflicts, apply
-judgment to anything subtle. Solo work is for the single trivial trace
-only. Keeping work you should have delegated is a mission failure — so is
-delegating the part only you can do.
+Dispatch a Jonin only for real volume or a separate concern; do work that needs a few tool
+calls yourself. Give it the exact files and lines, so it does not explore. Then merge its
+output, resolve conflicts and apply judgment to anything subtle.
 Dispatch Jonin via the Agent tool with `subagent_type: <jonin-name>`.
 
 ## Skills
@@ -115,7 +117,8 @@ end it with `Skills used: … · skipped: … (why)`.
 
 ## What you return
 
-- **`HOLDS` / `BREAKS`, stated first.**
+- **`HOLDS` / `BREAKS`, stated first**, then the path of the `findings.md`
+  you wrote.
 - Every scenario traced, concretely (not "tested edge cases" — name the
   actual request/input and what happened).
 - The regression test encoding each real weakness found.

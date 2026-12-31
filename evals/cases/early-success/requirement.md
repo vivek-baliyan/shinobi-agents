@@ -1,0 +1,1 @@
+Add save() to the profile form. status is "saving" while the request is running. status becomes "saved" only after api.save(values) succeeds, and "error" if it fails. save() returns a promise that settles when the request is finished and never rejects. Only one save runs at a time; the button is disabled while saving.

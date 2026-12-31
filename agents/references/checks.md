@@ -2,6 +2,10 @@
 
 Rules for how work is checked. Nothing here names a project. Project facts live in the workspace `CLAUDE.md` (principles), the `.shinobi/` folder the principles name (`lessons.md` ledger, `repos/<repo>.md` (repo specifics). If one of those is missing, stop and tell the Hokage to run `/shinobi-learn`.
 
+## Where work comes from
+
+Work starts from the Hokage's requirement; there is no ticket tracker. Wherever these files say "ticket", read it as the approved `spec.md` in `docs/feature/<date>-<slug>/`, or, on the small-fix path, the requirement text in the brief. The `## Requirement` quote in `reference.md` is what the Hokage actually asked for: if the spec drops or changes part of it without saying so, that is a finding. Give files and branches a plain slug, with no ticket ID.
+
 ## Ground truth order
 
 When sources disagree, the higher one wins, and a disagreement **stops the work** and goes to the Hokage. Never silently follow the ticket.

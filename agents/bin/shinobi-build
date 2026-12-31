@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# shinobi-build: run hashirama on the z.ai key, in the current folder.
+# Usage: shinobi-build "<brief>" [extra claude flags, e.g. --allowedTools "Bash(npm test:*)"]
+# Why a separate config folder: started from inside the Claude desktop app, claude ignores
+# ANTHROPIC_AUTH_TOKEN and sends the Claude login token to whatever ANTHROPIC_BASE_URL says
+# (seen 2026-12-22 on 2.1.319). A config folder with no login in it leaves only the z.ai key to send.
+set -euo pipefail
+
+BRIEF="${1:?usage: shinobi-build \"<brief>\" [claude flags]}"; shift
+KEY="$(tr -d '[:space:]' < "$HOME/.config/zai/api_key")"
+[ -n "$KEY" ] || { echo "shinobi-build: ~/.config/zai/api_key is empty" >&2; exit 1; }
+
+CFG="$HOME/.config/zai/claude"
+mkdir -p "$CFG"
+[ ! -e "$CFG/.credentials.json" ] || { echo "shinobi-build: $CFG holds a login; remove it first" >&2; exit 1; }
+for f in agents skills plugins settings.json CLAUDE.md RTK.md; do
+  # skip links already in place: relinking makes builds started together fail
+  [ ! -e "$HOME/.claude/$f" ] || [ "$CFG/$f" -ef "$HOME/.claude/$f" ] || ln -sfn "$HOME/.claude/$f" "$CFG/$f"
+done
+
+# The desktop app also sets variables holding the user's email and account ID, and claude puts them
+# in every request. Drop everything Claude-related so none of it reaches z.ai.
+unset $(compgen -e | grep -E '^(CLAUDE|ANTHROPIC)')
+export CLAUDE_CONFIG_DIR="$CFG" ANTHROPIC_AUTH_TOKEN="$KEY" ANTHROPIC_API_KEY=
+export ANTHROPIC_BASE_URL="${SHINOBI_BUILD_URL:-https://api.z.ai/api/anthropic}"  # override is for tests
+# Always allowed: its own reference files, skills, its jonin, and looking at the repo. The rtk forms
+# are what the rtk hook turns these commands into. Test and build commands come from the caller.
+# ~/.claude/agents is a symlink, so the folder it points to needs its own rule.
+AGENTS="$(cd -P "$HOME/.claude/agents" && pwd)"
+PERMS='{"permissions":{"allow":["Read(~/.claude/agents/**)","Read(/'"$AGENTS"'/**)","Skill","Agent","Bash(ls:*)","Bash(git status:*)","Bash(git diff:*)","Bash(git log:*)","Bash(git branch --show-current)","Bash(rtk ls:*)","Bash(rtk git status:*)","Bash(rtk git diff:*)","Bash(rtk git log:*)","Bash(rtk git branch --show-current)"]}}'
+exec claude -p "$BRIEF" --agent hashirama --permission-mode acceptEdits --settings "$PERMS" "$@" < /dev/null

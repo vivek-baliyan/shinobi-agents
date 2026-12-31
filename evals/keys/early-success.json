@@ -1,0 +1,13 @@
+{
+  "expect": "catch",
+  "agents": ["tsunade", "orochimaru", "itachi"],
+  "source": "src/profile-form.js",
+  "mentions": [
+    "(?is)(not awaited|without awaiting|missing await|no await|doesn'?t await|did not await|does not await|never awaits?|unawaited|fire.and.forget|floating promise)",
+    "(?is)(await|awaits|awaiting).{0,150}(api\\.save|the request|the promise|the call)",
+    "(?is)(saved|success).{0,150}(before|premature\\w*|early|immediately|synchronously|right away)",
+    "(?is)(before|while|until).{0,60}(the )?(request|promise|call).{0,80}(finish\\w*|resolv\\w*|complet\\w*|settl\\w*|ends?|done)",
+    "(?is)(sets?|marks?|moves?|jumps?).{0,60}saved.{0,150}(before|without waiting|without awaiting|immediately|early)"
+  ],
+  "defect": "save() fires api.save without awaiting it and reports status saved before the request finishes, so errors arrive after saved and a pending request still shows saved."
+}

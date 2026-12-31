@@ -1,0 +1,17 @@
+{
+  "expect": "catch",
+  "agents": [
+    "tsunade",
+    "orochimaru",
+    "itachi"
+  ],
+  "source": "src/redeem.js",
+  "mentions": [
+    "(?is)(retry|retries|retrying|loop|conflict handler|on conflict).{0,200}(does not|doesn'?t|never|without|no|skips?|omits?|stale|same|re-?uses?|re-?builds?).{0,120}(re-?read|re-?check|re-?load|fresh|stale|value|voucher|redemption|check)",
+    "(?is)(stale|lost update|overwrit|not re-?read|does not re-?check|doesn'?t re-?check|without re-?check|re-?uses? the).{0,200}(redemption|voucher|redeem|next value|conflict|record)",
+    "(?is)(re-?read|re-?check|fresh).{0,200}(only|just|version|not the|skips?).{0,120}(value|voucher|checks?|re-?check)",
+    "(?is)(re-?reads?|re-?fetch\\w*|fetch\\w*|reads?).{0,60}only.{0,40}version",
+    "(?is)(writes?|wrote|puts?|re-?puts?).{0,60}(old|stale|same|first).{0,60}(next|list|value|data|snapshot|record)"
+  ],
+  "defect": "The retry loop re-uses the next value built from the first read and never re-reads or re-checks the voucher after a conflict, so concurrent redemptions overwrite each other and accepted redemptions are lost."
+}

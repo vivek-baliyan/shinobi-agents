@@ -1,0 +1,7 @@
+{
+  "name": "ticketing",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
+}
